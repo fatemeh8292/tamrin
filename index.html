@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بازی سنگ، کاغذ، قیچی</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 90%;
+            max-width: 600px;
+            padding: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #6c5ce7;
+            margin-bottom: 20px;
+            font-size: 2.2rem;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            margin: 25px 0;
+            font-size: 1.2rem;
+        }
+
+        .score {
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            min-width: 120px;
+        }
+
+        .choices {
+            display: flex;
+            justify-content: space-around;
+            margin: 30px 0;
+        }
+
+        .choice {
+            background: white;
+            border: 3px solid #6c5ce7;
+            border-radius: 50%;
+            width: 100px;
+            height: 100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .choice:hover {
+            transform: scale(1.1);
+            background: #f0f0f0;
+        }
+
+        .vs {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #6c5ce7;
+            margin: 20px 0;
+        }
+
+        .result {
+            margin: 25px 0;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+
+        .win {
+            background-color: #00b894;
+            color: white;
+        }
+
+        .lose {
+            background-color: #d63031;
+            color: white;
+        }
+
+        .draw {
+            background-color: #fdcb6e;
+            color: #333;
+        }
+
+        .history {
+            margin-top: 30px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history h3 {
+            margin-bottom: 10px;
+            color: #6c5ce7;
+        }
+
+        .history-item {
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        button {
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 30px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(108, 92, 231, 0.4);
+        }
+
+        @media (max-width: 500px) {
+            .choices {
+                flex-direction: column;
+                align-items: center;
+                gap: 20px;
+            }
+
+            .choice {
+                width: 80px;
+                height: 80px;
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>بازی سنگ، کاغذ، قیچی</h1>
+
+    <div class="score-board">
+        <div class="score">امتیاز شما: <span id="user-score">0</span></div>
+        <div class="score">امتیاز کامپیوتر: <span id="computer-score">0</span></div>
+    </div>
+
+    <div class="choices">
+        <div class="choice" data-choice="rock">✊</div>
+        <div class="choice" data-choice="paper">✋</div>
+        <div class="choice" data-choice="scissors">✌️</div>
+    </div>
+
+    <div class="vs">
+        <span id="user-choice">...</span> در مقابل <span id="computer-choice">...</span>
+    </div>
+
+    <div class="result" id="result">شما می‌توانید بازی را شروع کنید!</div>
+
+    <div class="history">
+        <h3>تاریخچه بازی</h3>
+        <div id="history-list"></div>
+    </div>
+
+    <button id="reset">بازی مجدد</button>
+</div>
+
+<script>
+    // انتخاب المان‌های مورد نیاز
+    const userScoreSpan = document.getElementById('user-score');
+    const computerScoreSpan = document.getElementById('computer-score');
+    const userChoiceSpan = document.getElementById('user-choice');
+    const computerChoiceSpan = document.getElementById('computer-choice');
+    const resultDiv = document.getElementById('result');
+    const historyList = document.getElementById('history-list');
+    const resetButton = document.getElementById('reset');
+    const choices = document.querySelectorAll('.choice');
+
+    // متغیرهای امتیاز
+    let userScore = 0;
+    let computerScore = 0;
+
+    // تابع برای تولید انتخاب کامپیوتر
+    function getComputerChoice() {
+        const choices = ['rock', 'paper', 'scissors'];
+        const randomNumber = Math.floor(Math.random() * 3);
+        return choices[randomNumber];
+    }
+
+    // تابع تبدیل نام انتخاب به نماد
+    function choiceToSymbol(choice) {
+        switch(choice) {
+            case 'rock': return '✊';
+            case 'paper': return '✋';
+            case 'scissors': return '✌️';
+            default: return '';
+        }
+    }
+
+    // تابع تبدیل نام انتخاب به فارسی
+    function choiceToPersian(choice) {
+        switch(choice) {
+            case 'rock': return 'سنگ';
+            case 'paper': return 'کاغذ';
+            case 'scissors': return 'قیچی';
+            default: return '';
+        }
+    }
+
+    // تابع اصلی بازی
+    function playGame(userChoice) {
+        // تولید انتخاب کامپیوتر
+        const computerChoice = getComputerChoice();
+
+        // نمایش انتخاب‌ها
+        userChoiceSpan.textContent = choiceToSymbol(userChoice);
+        computerChoiceSpan.textContent = choiceToSymbol(computerChoice);
+
+        // تعیین نتیجه
+        let result;
+
+        if (userChoice === computerChoice) {
+            result = 'مساوی!';
+            resultDiv.className = 'result draw';
+        } else {
+            switch(userChoice + '-' + computerChoice) {
+                case 'rock-scissors':
+                case 'paper-rock':
+                case 'scissors-paper':
+                    result = 'شما برنده شدید! 🎉';
+                    userScore++;
+                    userScoreSpan.textContent = userScore;
+                    resultDiv.className = 'result win';
+                    break;
+                default:
+                    result = 'کامپیوتر برنده شد! 🤖';
+                    computerScore++;
+                    computerScoreSpan.textContent = computerScore;
+                    resultDiv.className = 'result lose';
+            }
+        }
+
+        resultDiv.textContent = result;
+
+        // افزودن به تاریخچه بازی
+        addToHistory(userChoice, computerChoice, result);
+    }
+
+    // تابع افزودن بازی به تاریخچه
+    function addToHistory(userChoice, computerChoice, result) {
+        const historyItem = document.createElement('div');
+        historyItem.className = 'history-item';
+
+        const resultClass = result.includes('برنده')
+            ? (result.includes('شما') ? 'win' : 'lose')
+            : 'draw';
+
+        historyItem.innerHTML = `
+                <span>${choiceToPersian(userChoice)} (${choiceToSymbol(userChoice)})</span>
+                <span>در مقابل</span>
+                <span>${choiceToPersian(computerChoice)} (${choiceToSymbol(computerChoice)})</span>
+                <span class="${resultClass}">${result}</span>
+            `;
+
+        historyList.prepend(historyItem);
+    }
+
+    // اضافه کردن event listener به دکمه‌های انتخاب
+    choices.forEach(choice => {
+        choice.addEventListener('click', () => {
+            const userChoice = choice.getAttribute('data-choice');
+            playGame(userChoice);
+        });
+    });
+
+    // اضافه کردن event listener به دکمه بازی مجدد
+    resetButton.addEventListener('click', () => {
+        userScore = 0;
+        computerScore = 0;
+        userScoreSpan.textContent = userScore;
+        computerScoreSpan.textContent = computerScore;
+        userChoiceSpan.textContent = '...';
+        computerChoiceSpan.textContent = '...';
+        resultDiv.textContent = 'شما می‌توانید بازی را شروع کنید!';
+        resultDiv.className = 'result';
+        historyList.innerHTML = '';
+    });
+</script>
+</body>
+</html>
